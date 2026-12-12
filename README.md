@@ -9,7 +9,7 @@
 <h1 align="center">audio</h1>
 
 <p align="center">
-  <strong>Pure Go audio engine for Windows, macOS, and Linux</strong><br>
+  <strong>Pure Go audio playback for desktop, mobile and the web</strong><br>
   Zero CGO. PCM output. WAV decoding. Mixing. Platform-native drivers.
 </p>
 
@@ -40,7 +40,9 @@ Part of the [gogpu GPU computing ecosystem](https://github.com/gogpu) (~800K+ LO
 
 ## Status
 
-Windows audio output working (WASAPI). macOS and Linux drivers planned.
+This fork integrates the playback drivers under review upstream. Keep imports under `github.com/gogpu/audio` and pin `github.com/cssbruno/audio` with a Go module replacement. The platform guides below distinguish default drivers, opt-in builds and application-owned callbacks.
+
+PlayWAV converts mono and stereo WAV files to the requested channel count and sample rate from 8 to 192 kHz. Matching formats take the direct decoder path. NewPlayer expects PCM at the context rate and layout. A source can also implement ReadFloat32er for a direct float path. Return promptly from reads and avoid re-entering the mixer or driver lifecycle from the callback.
 
 ## Architecture
 
@@ -56,8 +58,8 @@ audio.Context (singleton, manages audio device)
     ▼
 Platform Driver (background goroutine → hardware)
     ├── WASAPI (Windows) ✅ — COM vtable via syscall.SyscallN
-    ├── CoreAudio (macOS) — planned
-    └── PulseAudio (Linux) — planned
+    ├── Core Audio (macOS) — Audio Queue Services
+    └── PulseAudio (Linux) — asynchronous libpulse via goffi
 ```
 
 ## API
@@ -67,15 +69,21 @@ package audio
 
 // Create audio context (one per application)
 ctx, err := audio.NewContext()
+if err != nil {
+    return err
+}
 defer ctx.Close()
 
 // Play a WAV file
 player, err := ctx.PlayWAV(wavData)
+if err != nil {
+    return err
+}
 player.SetVolume(0.8)
 
 // Play from io.Reader stream
-player, err := ctx.NewPlayer(pcmReader)
-player.Play()
+stream := ctx.NewPlayer(pcmReader)
+stream.Play()
 ```
 
 ## Examples
@@ -92,9 +100,53 @@ go run ./examples/mozart
 
 | Platform | Driver | Status |
 |----------|--------|--------|
-| Windows | WASAPI (COM vtable via syscall) | ✅ Working |
-| macOS | CoreAudio (AudioQueue via goffi) | Planned |
-| Linux | PulseAudio (libpulse-simple via dlopen) | Planned |
+| [Windows](docs/wasapi.md) | WASAPI, shared event mode | Worker tested with simulated endpoints, Windows builds checked |
+| macOS amd64 and arm64 | Core Audio Queue Services | Queue tests, native validation pending |
+| [iOS](docs/ios.md) | Audio Queue Services | Package build, device validation pending |
+| Linux amd64 and arm64 | PulseAudio and PipeWire-Pulse | Isolated digital playback checks |
+| [Android arm64](docs/android.md) | AAudio | Preview, API 29+, simulated routes |
+| [Browser](docs/webaudio.md) | Web Audio | Requires user activation |
+| [FreeBSD amd64 and arm64](docs/freebsd.md) | PulseAudio | Opt in with gogpu_pulse and the documented compiler flags |
+| [Plan 9](docs/plan9.md) | /dev/audio | Opt in, stereo |
+| [Other hosts including WASI](host/README.md) | Application callback | The host supplies the clock and device |
+
+Unsupported default targets use NullDriver. Verify the physical speaker layout before relying on discrete output. Spatial processing is available separately in [audio3d](https://github.com/cssbruno/audio3d).
+
+### macOS playback
+
+On macOS, use the default driver or pass `WithDriver(NewCoreAudioDriver())`
+to retain access to the driver's asynchronous `Err()`. It queues four
+interleaved float buffers. A callback returns buffer identifiers to the
+worker. It never invokes the mixer. Stop waits for source reads and releases
+the queue. Start primes a fresh queue with the same source. After a device
+failure, close the driver and reopen it.
+
+Run `GOGPU_TEST_COREAUDIO=1 go test -count=1 -v -run '^TestCoreAudioOutput$' .`
+on a Mac with an output device. This opt-in test plays two short 440 Hz tones.
+It checks queue progress and shutdown. Verify the output separately by listening
+or recording a loopback. Headless applications can pass `WithDriver(&NullDriver{})`.
+
+### Linux playback
+
+The default driver loads `libpulse.so.0` dynamically. Building with `CGO_ENABLED=0` needs no PulseAudio headers. Run a PulseAudio server or PipeWire with its Pulse service. An unavailable server returns an error from `NewContext`. For deliberate silence in tests, pass `audio.WithDriver(&audio.NullDriver{})`.
+
+On Linux, pass `audio.WithDriver(audio.NewPulseDriver())` and retain the driver to inspect `Err()` and `Underruns()`. The driver reports a broken connection or stalled playback through `Err()`. Close the context before creating a fresh one. The underrun count tracks distinct underflow positions observed on the server. Several events in one polling interval can be coalesced.
+
+The Linux driver labels interleaved surround samples in the order below.
+Other channel counts use the libpulse default. The server can remix a stream
+to match the selected sink, so check the sink layout for discrete playback.
+
+| Channels | Sample order within each frame |
+| --- | --- |
+| 4 | FL FR BL BR |
+| 6 | FL FR FC LFE SL SR |
+| 8 | FL FR FC LFE BL BR SL SR |
+| 12 | FL FR FC LFE BL BR SL SR TFL TFR TBL TBR |
+
+F, B and S indicate front, back and side. T marks a top speaker.
+L, R and C indicate left, right and center. LFE carries low-frequency effects.
+
+To run the optional playback test, point `PULSE_SERVER` at an isolated test server with an available sink and set `GOGPU_AUDIO_TEST_PULSE=1`. Run `go test -count=1 -run '^TestPulsePlayback$' -v .`.
 
 ## Ecosystem
 

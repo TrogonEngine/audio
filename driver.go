@@ -4,12 +4,12 @@
 package audio
 
 // Driver is the platform audio output interface.
-// Implementations exist per platform: WASAPI (Windows), CoreAudio (macOS),
-// PulseAudio (Linux). The NullDriver is provided for testing and headless use.
+// Implementations include WASAPI, PulseAudio, Audio Queue, AAudio and Web Audio.
+// NullDriver is available for testing, headless use and unsupported targets.
 //
 // Drivers use a pull model: a background goroutine reads PCM data from the
 // source (typically the Mixer) and feeds it to the hardware. This matches
-// the native model of all three platforms (WASAPI event-driven, CoreAudio
+// the native model of the desktop platforms (WASAPI event-driven, CoreAudio
 // callback, PulseAudio write-when-ready).
 type Driver interface {
 	// Open opens the audio device with the given format and buffer size.
