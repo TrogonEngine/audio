@@ -40,7 +40,7 @@ Part of the [gogpu GPU computing ecosystem](https://github.com/gogpu) (~800K+ LO
 
 ## Status
 
-This fork integrates the playback drivers under review upstream. Keep imports under `github.com/gogpu/audio` and pin `github.com/cssbruno/audio` with a Go module replacement. The platform guides below distinguish default drivers, opt-in builds and application-owned callbacks.
+This fork integrates the playback drivers under review upstream. Keep imports under `github.com/gogpu/audio` and pin `github.com/trogonengine/audio` with a Go module replacement. The platform guides below distinguish default drivers, opt-in builds and application-owned callbacks.
 
 PlayWAV converts mono and stereo WAV files to the requested channel count and sample rate from 8 to 192 kHz. Matching formats take the direct decoder path. NewPlayer expects PCM at the context rate and layout. A source can also implement ReadFloat32er for a direct float path. Return promptly from reads and avoid re-entering the mixer or driver lifecycle from the callback.
 
@@ -110,7 +110,7 @@ go run ./examples/mozart
 | [Plan 9](docs/plan9.md) | /dev/audio | Opt in, stereo |
 | [Other hosts including WASI](host/README.md) | Application callback | The host supplies the clock and device |
 
-Unsupported default targets use NullDriver. Verify the physical speaker layout before relying on discrete output. Spatial processing is available separately in [audio3d](https://github.com/cssbruno/audio3d).
+Unsupported default targets use NullDriver. Verify the physical speaker layout before relying on discrete output. Spatial processing is available separately in [audio3d](https://github.com/TrogonEngine/audio3d).
 
 ### macOS playback
 
