@@ -7,6 +7,7 @@
 // Platform drivers:
 //   - Windows: WASAPI (Windows Audio Session API)
 //   - Linux amd64 and arm64: PulseAudio or PipeWire via libpulse and goffi
+//   - macOS amd64 and arm64: Core Audio Queue Services via goffi
 //   - Other targets: NullDriver
 //
 // This package is part of the gogpu ecosystem (https://github.com/gogpu).

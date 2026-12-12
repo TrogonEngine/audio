@@ -28,7 +28,7 @@
 
 ### v0.2.0 — All Platforms
 
-- [ ] CoreAudio driver (macOS, AudioQueue via goffi)
+- [x] CoreAudio driver (macOS, AudioQueue via goffi)
 - [x] PulseAudio driver (Linux amd64 and arm64, asynchronous libpulse via goffi)
 - [ ] Integration tests per platform
 

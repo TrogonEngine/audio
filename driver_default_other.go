@@ -1,7 +1,7 @@
 // Copyright 2026 The gogpu Authors
 // SPDX-License-Identifier: MIT
 
-//go:build !windows && (!linux || android || (!amd64 && !arm64))
+//go:build !windows && (((!linux || android) && (!darwin || ios)) || (!amd64 && !arm64))
 
 package audio
 
