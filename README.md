@@ -1,180 +1,35 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gogpu/.github/main/assets/logo.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gogpu/.github/main/assets/logo.png">
-    <img src="https://raw.githubusercontent.com/gogpu/.github/main/assets/logo.png" alt="GoGPU Logo" width="100" />
-  </picture>
-</p>
+# audio
 
-<h1 align="center">audio</h1>
+TrogonEngine’s fork of [gogpu/audio](https://github.com/gogpu/audio) plays WAV files and mixes PCM streams in Go without cgo. For spatial audio, see [audio3d](https://github.com/TrogonEngine/audio3d).
 
-<p align="center">
-  <strong>Pure Go audio playback for desktop, mobile and the web</strong><br>
-  Zero CGO. PCM output. WAV decoding. Mixing. Platform-native drivers.
-</p>
+## Use in Go
 
-<p align="center">
-  <a href="https://github.com/gogpu/audio/actions"><img src="https://github.com/gogpu/audio/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://pkg.go.dev/github.com/gogpu/audio"><img src="https://pkg.go.dev/badge/github.com/gogpu/audio.svg" alt="Go Reference"></a>
-  <a href="https://goreportcard.com/report/github.com/gogpu/audio"><img src="https://goreportcard.com/badge/github.com/gogpu/audio" alt="Go Report Card"></a>
-  <a href="https://github.com/gogpu/audio/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"></a>
-  <a href="https://github.com/gogpu/audio"><img src="https://img.shields.io/badge/Pure_Go-Zero_CGO-brightgreen" alt="Zero CGO"></a>
-</p>
+Use Go 1.25.5 or later. Set both [SDK pins](https://github.com/TrogonEngine/trogon/blob/main/go.mod) in your application module because Go ignores replacements declared by dependencies.
 
----
-
-## Overview
-
-**audio** is a Pure Go audio engine for the [gogpu](https://github.com/gogpu) ecosystem. It provides low-latency PCM audio output, WAV decoding, and multi-channel mixing using platform-native APIs — without CGO.
-
-Part of the [gogpu GPU computing ecosystem](https://github.com/gogpu) (~800K+ LOC Pure Go).
-
-## Features
-
-- **Pure Go** — zero CGO on all platforms. Uses goffi/syscall for platform calls
-- **Platform-native drivers** — WASAPI (Windows), CoreAudio (macOS), PulseAudio (Linux)
-- **WAV decoder** — Pure Go WAV file parsing and playback
-- **Mixer** — multi-channel audio mixing with per-channel volume
-- **io.Reader streams** — composable audio pipeline (decoder → mixer → driver)
-- **Non-blocking** — audio runs in background goroutine, never blocks rendering
-
-## Status
-
-This fork integrates the playback drivers under review upstream. Keep imports under `github.com/gogpu/audio` and pin `github.com/trogonengine/audio` with a Go module replacement. The platform guides below distinguish default drivers, opt-in builds and application-owned callbacks.
-
-PlayWAV converts mono and stereo WAV files to the requested channel count and sample rate from 8 to 192 kHz. Matching formats take the direct decoder path. NewPlayer expects PCM at the context rate and layout. A source can also implement ReadFloat32er for a direct float path. Return promptly from reads and avoid re-entering the mixer or driver lifecycle from the callback.
-
-## Architecture
-
-```
-User Code
-    │
-    ▼
-audio.Context (singleton, manages audio device)
-    │
-    ├── WAV Decoder (Pure Go)
-    ├── Mixer (multi-channel, volume control)
-    │       ↑ ReadFloat32er (pull model)
-    ▼
-Platform Driver (background goroutine → hardware)
-    ├── WASAPI (Windows) ✅ — COM vtable via syscall.SyscallN
-    ├── Core Audio (macOS) — Audio Queue Services
-    └── PulseAudio (Linux) — asynchronous libpulse via goffi
+```sh
+go mod edit -replace=github.com/gogpu/audio@v0.1.0=github.com/trogonengine/audio@v0.1.1-0.20261213010211-7a941c2696e0
+go mod edit -replace=github.com/go-webgpu/goffi@v0.6.8=github.com/trogonengine/goffi@v0.6.9-0.20261213003626-41d17de267ef
+go get github.com/gogpu/audio@v0.1.0
 ```
 
-## API
+Import `github.com/gogpu/audio` and open `audio.NewContext()`. Keep the context open while playing and close it when done.
 
-```go
-package audio
+- `ctx.PlayWAV(data)` converts mono or stereo WAV to the output rate and layout.
+- `ctx.NewPlayer(reader).Play()` expects PCM that already matches both.
 
-// Create audio context (one per application)
-ctx, err := audio.NewContext()
-if err != nil {
-    return err
-}
-defer ctx.Close()
+Run `go run ./examples/play_wav` from this checkout to play a [440 Hz tone](examples/play_wav/main.go).
 
-// Play a WAV file
-player, err := ctx.PlayWAV(wavData)
-if err != nil {
-    return err
-}
-player.SetVolume(0.8)
+## Output drivers
 
-// Play from io.Reader stream
-stream := ctx.NewPlayer(pcmReader)
-stream.Play()
-```
-
-## Examples
-
-```bash
-# Play 440Hz sine wave
-go run ./examples/play_wav
-
-# Play Mozart's "Eine Kleine Nachtmusik" (Casio watch style)
-go run ./examples/mozart
-```
-
-## Platform Support
-
-| Platform | Driver | Status |
-|----------|--------|--------|
-| [Windows](docs/wasapi.md) | WASAPI, shared event mode | Worker tested with simulated endpoints, Windows builds checked |
-| macOS amd64 and arm64 | Core Audio Queue Services | Queue tests, native validation pending |
-| [iOS](docs/ios.md) | Audio Queue Services | Package build, device validation pending |
-| Linux amd64 and arm64 | PulseAudio and PipeWire-Pulse | Isolated digital playback checks |
-| [Android arm64](docs/android.md) | AAudio | Preview, API 29+, simulated routes |
-| [Browser](docs/webaudio.md) | Web Audio | Requires user activation |
-| [FreeBSD amd64 and arm64](docs/freebsd.md) | PulseAudio | Opt in with gogpu_pulse and the documented compiler flags |
-| [Plan 9](docs/plan9.md) | /dev/audio | Opt in, stereo |
-| [Other hosts including WASI](host/README.md) | Application callback | The host supplies the clock and device |
-
-Unsupported default targets use NullDriver. Verify the physical speaker layout before relying on discrete output. Spatial processing is available separately in [audio3d](https://github.com/TrogonEngine/audio3d).
-
-### macOS playback
-
-On macOS, use the default driver or pass `WithDriver(NewCoreAudioDriver())`
-to retain access to the driver's asynchronous `Err()`. It queues four
-interleaved float buffers. A callback returns buffer identifiers to the
-worker. It never invokes the mixer. Stop waits for source reads and releases
-the queue. Start primes a fresh queue with the same source. After a device
-failure, close the driver and reopen it.
-
-Run `GOGPU_TEST_COREAUDIO=1 go test -count=1 -v -run '^TestCoreAudioOutput$' .`
-on a Mac with an output device. This opt-in test plays two short 440 Hz tones.
-It checks queue progress and shutdown. Verify the output separately by listening
-or recording a loopback. Headless applications can pass `WithDriver(&NullDriver{})`.
-
-### Linux playback
-
-The default driver loads `libpulse.so.0` dynamically. Building with `CGO_ENABLED=0` needs no PulseAudio headers. Run a PulseAudio server or PipeWire with its Pulse service. An unavailable server returns an error from `NewContext`. For deliberate silence in tests, pass `audio.WithDriver(&audio.NullDriver{})`.
-
-On Linux, pass `audio.WithDriver(audio.NewPulseDriver())` and retain the driver to inspect `Err()` and `Underruns()`. The driver reports a broken connection or stalled playback through `Err()`. Close the context before creating a fresh one. The underrun count tracks distinct underflow positions observed on the server. Several events in one polling interval can be coalesced.
-
-The Linux driver labels interleaved surround samples in the order below.
-Other channel counts use the libpulse default. The server can remix a stream
-to match the selected sink, so check the sink layout for discrete playback.
-
-| Channels | Sample order within each frame |
+| Platform | Driver |
 | --- | --- |
-| 4 | FL FR BL BR |
-| 6 | FL FR FC LFE SL SR |
-| 8 | FL FR FC LFE BL BR SL SR |
-| 12 | FL FR FC LFE BL BR SL SR TFL TFR TBL TBR |
+| [Windows](docs/wasapi.md) | WASAPI |
+| macOS and [iOS](docs/ios.md) | Core Audio Queue Services |
+| Linux amd64 and arm64 | `libpulse.so.0` with PulseAudio or PipeWire-Pulse |
+| [Android](docs/android.md) | AAudio preview on arm64, API 29+ |
+| [Browser](docs/webaudio.md) | Web Audio after user activation |
+| [FreeBSD](docs/freebsd.md) and [Plan 9](docs/plan9.md) | Opt in to PulseAudio or `/dev/audio` respectively |
 
-F, B and S indicate front, back and side. T marks a top speaker.
-L, R and C indicate left, right and center. LFE carries low-frequency effects.
+Other targets default to silence. Use [host callbacks](host/README.md) when your application owns the device, or `audio.WithDriver(&audio.NullDriver{})` for headless tests.
 
-To run the optional playback test, point `PULSE_SERVER` at an isolated test server with an available sink and set `GOGPU_AUDIO_TEST_PULSE=1`. Run `go test -count=1 -run '^TestPulsePlayback$' -v .`.
-
-## Ecosystem
-
-| Package | Description |
-|---------|-------------|
-| [gogpu](https://github.com/gogpu/gogpu) | Application framework, windowing |
-| [gogpu/sound](https://github.com/gogpu/gogpu/tree/main/sound) | UI system sounds (clicks, alerts) |
-| **gogpu/audio** | Full audio engine (this package) |
-| [wgpu](https://github.com/gogpu/wgpu) | Pure Go WebGPU |
-| [gg](https://github.com/gogpu/gg) | 2D graphics |
-| [ui](https://github.com/gogpu/ui) | GUI toolkit |
-
-## Related: `gogpu/sound` (UI System Sounds)
-
-For simple UI feedback sounds (button clicks, notifications), use [`gogpu/sound`](https://github.com/gogpu/gogpu/tree/main/sound) — a thin platform delegation layer (~500 LOC) that plays OS system sounds via winmm.dll (Windows), NSSound (macOS), and PulseAudio (Linux).
-
-`gogpu/audio` is for games, media apps, and audio visualization that need full PCM playback, mixing, and streaming.
-
-## Star History
-
-<a href="https://starhistory.io">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.starhistory.io/png?repos=gogpu/audio&style=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.starhistory.io/png?repos=gogpu/audio&style=professional" />
-   <img alt="Star History Chart" src="https://api.starhistory.io/png?repos=gogpu/audio" width="800" />
- </picture>
-</a>
-
-## License
-
-MIT License — see [LICENSE](LICENSE).
+[Examples](examples) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
