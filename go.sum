@@ -1,4 +1,4 @@
-github.com/trogonengine/goffi v0.6.9-0.20261213003626-41d17de267ef h1:/DKKxtORFGH5S6UwWL0HEs+g8Mp7lRgfz3MeHcYD69g=
-github.com/trogonengine/goffi v0.6.9-0.20261213003626-41d17de267ef/go.mod h1:wfoxNsJkU+5RFbV1kNN1kunhc1lFHuJKK3zpgx08/uM=
+github.com/trogonengine/goffi v0.6.9-0.20261214023111-6a1b48d441e4 h1:/zNewPHrpFrqPjrOMnTlbAyfOQ0i5+yjsUdXinUW4Sg=
+github.com/trogonengine/goffi v0.6.9-0.20261214023111-6a1b48d441e4/go.mod h1:wfoxNsJkU+5RFbV1kNN1kunhc1lFHuJKK3zpgx08/uM=
 golang.org/x/sys v0.46.0 h1:noSf2Fq6F8DBgS+LysIkx7rIExoNHJsxOAtPp4rthXw=
 golang.org/x/sys v0.46.0/go.mod h1:4GL1E5IUh+htKOUEOaiffhrAeqysfVGipDYzABqnCmw=
