@@ -5,7 +5,7 @@
 
 package audio
 
-import "github.com/gogpu/audio/internal/coreaudio"
+import "github.com/trogonengine/audio/internal/coreaudio"
 
 // CoreAudioDriver routes interleaved float PCM to the default macOS or iOS output.
 // On iOS the host activates AVAudioSession and handles interruptions.

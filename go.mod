@@ -1,11 +1,10 @@
-module github.com/gogpu/audio
+module github.com/trogonengine/audio
 
 go 1.25.5
 
 require (
-	github.com/go-webgpu/goffi v0.6.8
+	github.com/trogonengine/goffi v0.6.9-0.20261215015804-0008ff855f52
 	golang.org/x/sys v0.46.0
 )
 
 // Use the TrogonEngine forks at these versions so workspace checkouts still take precedence.
-replace github.com/go-webgpu/goffi v0.6.8 => github.com/trogonengine/goffi v0.6.9-0.20261214042732-b20c249ebb35

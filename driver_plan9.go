@@ -9,7 +9,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/gogpu/audio/internal/plan9audio"
+	"github.com/trogonengine/audio/internal/plan9audio"
 )
 
 // Plan9Driver plays 44.1 kHz stereo audio through /dev/audio. The device

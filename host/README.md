@@ -1,6 +1,6 @@
 # Host-driven audio
 
-Use `github.com/gogpu/audio/host` when your application supplies the device, clock and output buffer.
+Use `github.com/trogonengine/audio/host` when your application supplies the device, clock and output buffer.
 
 ```go
 output := host.New(48000, 2)

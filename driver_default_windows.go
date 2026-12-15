@@ -5,7 +5,7 @@
 
 package audio
 
-import "github.com/gogpu/audio/internal/wasapi"
+import "github.com/trogonengine/audio/internal/wasapi"
 
 // WASAPIDriver plays interleaved float32 PCM on the default Windows
 // endpoint in shared mode. Its zero value is ready for use. Do not copy

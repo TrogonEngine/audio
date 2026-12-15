@@ -4,15 +4,13 @@ TrogonEngine’s fork of [gogpu/audio](https://github.com/gogpu/audio) plays WAV
 
 ## Use in Go
 
-Use Go 1.25.5 or later. Set both [SDK pins](https://github.com/TrogonEngine/trogon/blob/main/go.mod) in your application module because Go ignores replacements declared by dependencies.
+Use Go 1.25.5 or later.
 
 ```sh
-go mod edit -replace=github.com/gogpu/audio@v0.1.0=github.com/trogonengine/audio@v0.1.1-0.20261213010211-7a941c2696e0
-go mod edit -replace=github.com/go-webgpu/goffi@v0.6.8=github.com/trogonengine/goffi@v0.6.9-0.20261214042732-b20c249ebb35
-go get github.com/gogpu/audio@v0.1.0
+go get github.com/trogonengine/audio@main
 ```
 
-Import `github.com/gogpu/audio` and open `audio.NewContext()`. Keep the context open while playing and close it when done.
+Import `github.com/trogonengine/audio` and open `audio.NewContext()`. Keep the context open while playing and close it when done.
 
 - `ctx.PlayWAV(data)` converts mono or stereo WAV to the output rate and layout.
 - `ctx.NewPlayer(reader).Play()` expects PCM that already matches both.

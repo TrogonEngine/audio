@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gogpu/audio"
-	"github.com/gogpu/audio/host"
+	"github.com/trogonengine/audio"
+	"github.com/trogonengine/audio/host"
 )
 
 type readFunc func([]float32) (int, error)

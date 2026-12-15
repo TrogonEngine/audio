@@ -34,7 +34,7 @@ package playback
 import (
     "bytes"
 
-    "github.com/gogpu/audio"
+    "github.com/trogonengine/audio"
 )
 
 type Playback struct {
@@ -77,7 +77,7 @@ func (p *Playback) Close() error { return p.ctx.Close() }
 ```
 
 Save the wrapper in `./playback` in your app's Go module. Use a revision of
-`github.com/gogpu/audio` that includes the iOS driver. With matching
+`github.com/trogonengine/audio` that includes the iOS driver. With matching
 `gomobile`, `gobind` and `golang.org/x/mobile/bind` versions, run
 `gomobile bind -target=ios,iossimulator -o Playback.xcframework ./playback`.
 Add the resulting framework to your Xcode app and use the generated header
