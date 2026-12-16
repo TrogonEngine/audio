@@ -2,7 +2,7 @@
 
 Play WAV files and PCM streams from Go without cgo. For game mixing, see [mixer](https://github.com/TrogonEngine/mixer). For sound in 3D space, see [audio3d](https://github.com/TrogonEngine/audio3d).
 
-[Guide](https://trogonengine.github.io/guide/#audio) · [All modules](https://trogonengine.github.io/#modules) · Fork of [gogpu/audio](https://github.com/gogpu/audio)
+[Documentation](https://trogonengine.github.io/docs/audio/) · [All modules](https://trogonengine.github.io/docs/#modules) · Fork of [gogpu/audio](https://github.com/gogpu/audio)
 
 ## Install
 
