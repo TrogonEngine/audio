@@ -9,7 +9,7 @@
 // driver_default_other.go). Both are generated and committed.
 //
 // The module root is found by walking up from the working directory to the
-// go.mod whose module path is exactly github.com/gogpu/audio. Loading runs with
+// go.mod whose module path is exactly github.com/trogonengine/audio. Loading runs with
 // GOWORK=off so the golden describes the module, not a developer workspace.
 package main
 
@@ -23,7 +23,7 @@ import (
 	"strings"
 )
 
-const modulePath = "github.com/gogpu/audio"
+const modulePath = "github.com/trogonengine/audio"
 
 // Floors per build context. A context that is not listed is refused rather than
 // given a weak default: a new context must be declared deliberately, with the
@@ -68,7 +68,7 @@ type config struct {
 func main() {
 	var c config
 	var tags string
-	flag.StringVar(&c.root, "root", "", "module root (default: nearest parent go.mod for github.com/gogpu/audio)")
+	flag.StringVar(&c.root, "root", "", "module root (default: nearest parent go.mod for github.com/trogonengine/audio)")
 	flag.StringVar(&c.out, "out", "", "output file (default: stdout)")
 	flag.StringVar(&c.goos, "goos", "windows", "GOOS of the context")
 	flag.StringVar(&c.goarch, "goarch", "amd64", "GOARCH of the context")
@@ -127,7 +127,7 @@ func fatal(format string, args ...any) {
 
 // findModuleRoot walks up from the working directory to the go.mod whose module
 // path is exactly the one this tool describes. It deliberately skips the tools
-// module (github.com/gogpu/audio/tools) that sits below it.
+// module (github.com/trogonengine/audio/tools) that sits below it.
 func findModuleRoot() (string, error) {
 	dir, err := os.Getwd()
 	if err != nil {

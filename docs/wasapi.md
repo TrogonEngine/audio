@@ -29,7 +29,7 @@ func playPCM(src audio.ReadFloat32er, done <-chan struct{}) error {
 }
 ```
 
-The example uses `errors`, `time` and `github.com/gogpu/audio`. Use a Windows filename suffix or build constraint.
+The example uses `errors`, `time` and `github.com/trogonengine/audio`. Use a Windows filename suffix or build constraint.
 
 ## Buffer and source
 

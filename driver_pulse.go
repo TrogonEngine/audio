@@ -12,7 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gogpu/audio/internal/pulse"
+	"github.com/trogonengine/audio/internal/pulse"
 )
 
 func defaultDriver() Driver { return NewPulseDriver() }

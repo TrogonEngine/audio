@@ -12,7 +12,7 @@ Run this in your app's module. Use the same flags for tests.
 
 ```sh
 CGO_ENABLED=0 go build -tags=gogpu_pulse \
-  -gcflags=github.com/go-webgpu/goffi/internal/fakecgo=-std ./...
+  -gcflags=github.com/trogonengine/goffi/internal/fakecgo=-std ./...
 ```
 
 [goffi v0.6.8](https://github.com/go-webgpu/goffi/blob/v0.6.8/internal/fakecgo/freebsd.go)
@@ -33,7 +33,7 @@ isolated server with a test sink and run this from the audio repository.
 
 ```sh
 GOGPU_AUDIO_TEST_PULSE=1 CGO_ENABLED=0 go test -count=1 -v \
-  -tags=gogpu_pulse -gcflags=github.com/go-webgpu/goffi/internal/fakecgo=-std \
+  -tags=gogpu_pulse -gcflags=github.com/trogonengine/goffi/internal/fakecgo=-std \
   -run '^TestPulsePlayback$' .
 ```
 

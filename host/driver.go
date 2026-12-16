@@ -9,7 +9,7 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/gogpu/audio"
+	"github.com/trogonengine/audio"
 )
 
 var (

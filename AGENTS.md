@@ -11,7 +11,7 @@ Part of the [GoGPU ecosystem](https://github.com/gogpu) — but can be used inde
 ## Quick Start
 
 ```go
-import "github.com/gogpu/audio"
+import "github.com/trogonengine/audio"
 
 engine, _ := audio.New()
 defer engine.Close()

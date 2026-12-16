@@ -5,7 +5,7 @@
 
 package audio
 
-import "github.com/gogpu/audio/internal/aaudio"
+import "github.com/trogonengine/audio/internal/aaudio"
 
 // AAudioDriver provides interleaved float32 playback on Android arm64.
 // This backend uses the goffi preview for API level 29 and later.
