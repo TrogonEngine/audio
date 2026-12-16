@@ -6,11 +6,13 @@ Play WAV files and PCM streams from Go without cgo. For game mixing, see [mixer]
 
 ## Install
 
+**Requirements:** Go 1.25.5 or newer
+
 ```sh
 go get github.com/trogonengine/audio@main
 ```
 
- Needs Go 1.25.5 or later. Use `@main`: the older tags come from upstream and carry its module path.
+Use `@main`: the older tags come from upstream and carry its module path.
 
 ## Play a sound
 
