@@ -10,6 +10,7 @@ package pulse
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 	"unsafe"
 )
@@ -35,14 +36,31 @@ func Open(rate, channels, targetBytes int) (*Session, error) {
 		return nil, err
 	}
 	s := &Session{api: api, lastIndex: -1}
-	if err := s.connect(rate, channels, targetBytes); err != nil {
+	err = s.connect("Playback", rate, channels, func() error { return api.streamConnect(s.stream, targetBytes) })
+	if err != nil {
 		s.Close()
 		return nil, err
 	}
 	return s, nil
 }
 
-func (s *Session) connect(rate, channels, targetBytes int) error {
+// OpenRecord connects to a source of the server, or to the default one if
+// device is empty, and waits until it records blocks of fragment bytes.
+func OpenRecord(device string, rate, channels, fragment int) (*Session, error) {
+	api, err := loadNative()
+	if err != nil {
+		return nil, err
+	}
+	s := &Session{api: api}
+	err = s.connect("Recording", rate, channels, func() error { return api.recordConnect(s.stream, device, fragment) })
+	if err != nil {
+		s.Close()
+		return nil, err
+	}
+	return s, nil
+}
+
+func (s *Session) connect(title string, rate, channels int, start func() error) error {
 	var err error
 	if s.loop, err = s.api.loopNew(); err != nil {
 		return err
@@ -57,14 +75,14 @@ func (s *Session) connect(rate, channels, targetBytes int) error {
 	if err = s.waitReady(s.api.contextState, s.ctx, contextReady, deadline); err != nil {
 		return fmt.Errorf("pulse: connect: %w", err)
 	}
-	if s.stream, err = s.api.streamNew(s.ctx, rate, channels); err != nil {
+	if s.stream, err = s.api.streamNew(s.ctx, title, rate, channels); err != nil {
 		return err
 	}
-	if err := s.api.streamConnect(s.stream, targetBytes); err != nil {
+	if err := start(); err != nil {
 		return err
 	}
 	if err = s.waitReady(s.api.streamState, s.stream, streamReady, deadline); err != nil {
-		return fmt.Errorf("pulse: playback: %w", err)
+		return fmt.Errorf("pulse: %s: %w", strings.ToLower(title), err)
 	}
 	return nil
 }
@@ -121,6 +139,27 @@ func (s *Session) Write(samples []float32) error {
 	// Flush pending writes now instead of spending another polling
 	// period with data queued only on the client.
 	return s.api.iterate(s.loop)
+}
+
+// Read appends what a recording session has received to dst.
+func (s *Session) Read(dst []float32) ([]float32, error) {
+	if s.stream == nil {
+		return dst, errors.New("pulse: session closed")
+	}
+	if err := s.api.iterate(s.loop); err != nil {
+		return dst, err
+	}
+	if s.api.contextState(s.ctx) != contextReady || s.api.streamState(s.stream) != streamReady {
+		return dst, errors.New("pulse: recording connection lost")
+	}
+	for range 64 { // bounded, so that nothing starves the owner
+		var more bool
+		var err error
+		if dst, more, err = s.api.read(s.stream, dst); err != nil || !more {
+			return dst, err
+		}
+	}
+	return dst, nil
 }
 
 // Close disconnects without waiting for the server to drain queued samples.

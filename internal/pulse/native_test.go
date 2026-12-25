@@ -21,13 +21,16 @@ import (
 func TestNativeBounds(t *testing.T) {
 	n := new(native)
 	for _, p := range [][2]int{{0, 2}, {math.MaxUint32 + 1, 2}, {48000, 0}, {48000, 33}} {
-		if _, err := n.streamNew(nil, p[0], p[1]); err == nil {
+		if _, err := n.streamNew(nil, "Test", p[0], p[1]); err == nil {
 			t.Errorf("accepted sample spec %v", p)
 		}
 	}
 	for _, size := range []int{-1, 0, math.MaxUint32, math.MaxUint32 + 1} {
 		if err := n.streamConnect(nil, size); err == nil {
 			t.Errorf("accepted target length %d", size)
+		}
+		if err := n.recordConnect(nil, "", size); err == nil {
+			t.Errorf("accepted fragment length %d", size)
 		}
 	}
 }
@@ -120,7 +123,7 @@ func TestStreamMap(t *testing.T) {
 			continue
 		}
 		t.Run(strconv.Itoa(ch), func(t *testing.T) {
-			stream, err := n.streamNew(ctx, 48000, ch)
+			stream, err := n.streamNew(ctx, "Test", 48000, ch)
 			if err != nil {
 				t.Fatal(ch, err)
 			}

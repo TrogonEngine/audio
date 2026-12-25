@@ -41,7 +41,8 @@
 
 ### Future
 
-- [ ] Audio recording/capture
+- [x] Recording on Linux ([`Recorder`](recorder.go))
+- [ ] Recording on Windows, macOS, Android and in the browser
 - [ ] MIDI support
 - [ ] ALSA fallback driver (embedded Linux)
 - [ ] Web Audio API (WASM target)
