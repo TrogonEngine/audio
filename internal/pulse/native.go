@@ -28,6 +28,7 @@ type bindings struct {
 	ctxNew, ctxConnect, ctxState, ctxDisconnect, ctxUnref function
 	pcmNew, pcmConnect, pcmState, pcmDisconnect, pcmUnref function
 	pcmWritable, pcmWrite, pcmUnderflow, mapParse         function
+	pcmRecord, pcmReadable, pcmPeek, pcmDrop              function
 }
 
 // Let the runtime linker honor its configured search paths first. FreeBSD
@@ -96,6 +97,10 @@ func (b *bindings) bind(h unsafe.Pointer) error {
 	bind(&b.pcmWritable, "pa_stream_writable_size", size, ptr)
 	bind(&b.pcmWrite, "pa_stream_write", integer, ptr, ptr, size, ptr, offset, integer)
 	bind(&b.pcmUnderflow, "pa_stream_get_underflow_index", offset, ptr)
+	bind(&b.pcmRecord, "pa_stream_connect_record", integer, ptr, ptr, ptr, flags)
+	bind(&b.pcmReadable, "pa_stream_readable_size", size, ptr)
+	bind(&b.pcmPeek, "pa_stream_peek", integer, ptr, ptr, ptr)
+	bind(&b.pcmDrop, "pa_stream_drop", integer, ptr)
 	return err
 }
 
@@ -250,7 +255,7 @@ func (n *native) streamMap(channels int) (*channelMap, error) {
 	return m, nil
 }
 
-func (n *native) streamNew(ctx unsafe.Pointer, rate, channels int) (unsafe.Pointer, error) {
+func (n *native) streamNew(ctx unsafe.Pointer, title string, rate, channels int) (unsafe.Pointer, error) {
 	if rate <= 0 || rate > math.MaxUint32 || channels <= 0 || channels > 32 {
 		return nil, errors.New("pulse: invalid sample specification")
 	}
@@ -265,7 +270,7 @@ func (n *native) streamNew(ctx unsafe.Pointer, rate, channels int) (unsafe.Point
 		channels uint8
 	}{5, uint32(rate), uint8(channels)}
 	p := addr(&spec)
-	name := &[]byte("Playback\x00")[0]
+	name := &[]byte(title + "\x00")[0]
 	return n.pointer(&n.pcmNew, addr(&ctx), addr(&name), addr(&p), addr(&layout))
 }
 
@@ -279,6 +284,54 @@ func (n *native) streamConnect(stream unsafe.Pointer, targetBytes int) error {
 	p := addr(&attr)
 	flags := uint32(0x2000) // PA_STREAM_ADJUST_LATENCY
 	return n.check(&n.pcmConnect, addr(&stream), addr(&n.null), addr(&p), addr(&flags), addr(&n.null), addr(&n.null))
+}
+
+// recordConnect starts to record from a source, or from the default one if
+// device is empty. The server sends blocks of fragment bytes.
+func (n *native) recordConnect(stream unsafe.Pointer, device string, fragment int) error {
+	if fragment <= 0 || fragment >= math.MaxUint32 {
+		return errors.New("pulse: invalid fragment length")
+	}
+	const auto = math.MaxUint32
+	attr := [5]uint32{auto, auto, auto, auto, uint32(fragment)}
+	p := addr(&attr)
+	var name unsafe.Pointer
+	if device != "" {
+		name = addr(&[]byte(device + "\x00")[0])
+	}
+	flags := uint32(0x2000) // PA_STREAM_ADJUST_LATENCY
+	return n.check(&n.pcmRecord, addr(&stream), addr(&name), addr(&p), addr(&flags))
+}
+
+// read appends the next recorded block to dst. It reports false when there is
+// none.
+func (n *native) read(stream unsafe.Pointer, dst []float32) ([]float32, bool, error) {
+	n.object = stream
+	if err := n.call(&n.pcmReadable, addr(&n.size), addr(&n.object)); err != nil {
+		return dst, false, err
+	}
+	if n.size > math.MaxInt {
+		return dst, false, errors.New("pa_stream_readable_size failed")
+	}
+	if n.size == 0 {
+		return dst, false, nil
+	}
+	n.data, n.size = nil, 0
+	block, size := addr(&n.data), addr(&n.size)
+	if err := n.check(&n.pcmPeek, addr(&n.object), addr(&block), addr(&size)); err != nil {
+		return dst, false, err
+	}
+	if n.size == 0 {
+		return dst, false, nil
+	}
+	count := int(n.size / 4)
+	if n.data == nil { // a hole: the server lost this much
+		dst = append(dst, make([]float32, count)...)
+	} else {
+		dst = append(dst, unsafe.Slice((*float32)(n.data), count)...) // #nosec G103 -- libpulse owns the block until pa_stream_drop.
+	}
+	n.data = nil
+	return dst, true, n.check(&n.pcmDrop, addr(&n.object))
 }
 
 func (n *native) streamState(stream unsafe.Pointer) int { return n.state(&n.pcmState, stream) }
