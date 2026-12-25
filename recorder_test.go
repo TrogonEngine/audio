@@ -58,7 +58,8 @@ func TestRecorder(t *testing.T) {
 	for {
 		n, err := r.ReadFloat32s(b)
 		for _, v := range b[:n] {
-			if want++; v != want {
+			want++
+			if v != want {
 				t.Fatalf("got %g, want %g", v, want)
 			}
 		}
@@ -72,8 +73,10 @@ func TestRecorder(t *testing.T) {
 	if want != 9000 {
 		t.Errorf("the last sample is %g", want)
 	}
-	if r.Close() != nil || r.Close() != nil {
-		t.Error("Close")
+	for range 2 {
+		if err := r.Close(); err != nil {
+			t.Errorf("Close: %v", err)
+		}
 	}
 }
 
