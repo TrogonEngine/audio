@@ -14,8 +14,8 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/trogonengine/goffi/ffi"
-	"github.com/trogonengine/goffi/types"
+	nativeabi "runtime/native"
+	"runtime/native/types"
 )
 
 func TestNativeBounds(t *testing.T) {
@@ -37,12 +37,12 @@ func TestNativeBounds(t *testing.T) {
 
 // Exercise loading, polling and teardown without opening a server connection.
 func TestNativeMainloop(t *testing.T) {
-	h, err := loadPulseLibrary(runtime.GOOS, ffi.LoadLibrary)
+	h, err := loadPulseLibrary(runtime.GOOS, nativeabi.LoadLibrary)
 	if err != nil {
 		t.Skipf("libpulse unavailable: %v", err)
 	}
 	defer func() {
-		if err := ffi.FreeLibrary(h); err != nil {
+		if err := nativeabi.FreeLibrary(h); err != nil {
 			t.Error(err)
 		}
 	}()
@@ -71,12 +71,12 @@ func TestNativeMainloop(t *testing.T) {
 // Check the libpulse enum positions independent of the spelling fed to
 // pa_channel_map_parse. No server or audio device is involved.
 func TestStreamMap(t *testing.T) {
-	h, err := loadPulseLibrary(runtime.GOOS, ffi.LoadLibrary)
+	h, err := loadPulseLibrary(runtime.GOOS, nativeabi.LoadLibrary)
 	if err != nil {
 		t.Skipf("libpulse unavailable: %v", err)
 	}
 	defer func() {
-		if err := ffi.FreeLibrary(h); err != nil {
+		if err := nativeabi.FreeLibrary(h); err != nil {
 			t.Error(err)
 		}
 	}()
@@ -97,11 +97,11 @@ func TestStreamMap(t *testing.T) {
 	// Query the stream directly, catching an accidentally omitted map
 	// argument as well as mistakes in the parser's input.
 	get := function{name: "pa_stream_get_channel_map"}
-	get.addr, err = ffi.GetSymbol(h, get.name)
+	get.addr, err = nativeabi.GetSymbol(h, get.name)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = ffi.PrepareCallInterface(&get.cif, types.DefaultCall, types.PointerTypeDescriptor, []*types.TypeDescriptor{types.PointerTypeDescriptor}); err != nil {
+	if err = nativeabi.Prepare(&get.cif, types.DefaultCall, types.PointerTypeDescriptor, []*types.TypeDescriptor{types.PointerTypeDescriptor}); err != nil {
 		t.Fatal(err)
 	}
 	const (

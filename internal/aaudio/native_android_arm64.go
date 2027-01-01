@@ -12,8 +12,8 @@ import (
 	"sync"
 	"unsafe"
 
-	"github.com/trogonengine/goffi/ffi"
-	"github.com/trogonengine/goffi/types"
+	nativeabi "runtime/native"
+	"runtime/native/types"
 )
 
 const pcmFloat int32 = 2 // AAUDIO_FORMAT_PCM_FLOAT
@@ -33,13 +33,13 @@ type bindings struct {
 
 // Use the NDK's public library, retaining a single reference for all streams.
 var load = sync.OnceValues(func() (*bindings, error) {
-	h, err := ffi.LoadLibrary("libaaudio.so")
+	h, err := nativeabi.LoadLibrary("libaaudio.so")
 	if err != nil {
 		return nil, err
 	}
 	b := new(bindings)
 	if err := b.bind(h); err != nil {
-		return nil, errors.Join(err, ffi.FreeLibrary(h))
+		return nil, errors.Join(err, nativeabi.FreeLibrary(h))
 	}
 	return b, nil
 })
@@ -51,9 +51,9 @@ func (b *bindings) bind(h unsafe.Pointer) error {
 			return
 		}
 		fn.name = name
-		fn.address, err = ffi.GetSymbol(h, name)
+		fn.address, err = nativeabi.GetSymbol(h, name)
 		if err == nil {
-			err = ffi.PrepareCallInterface(&fn.cif, types.DefaultCall, result, args)
+			err = nativeabi.Prepare(&fn.cif, types.DefaultCall, result, args)
 		}
 		if err != nil {
 			err = fmt.Errorf("%s: %w", name, err)
@@ -80,7 +80,7 @@ func (b *bindings) bind(h unsafe.Pointer) error {
 // Open requests a shared output on Android's current default route.
 func (d *Driver) Open(rate, channels, ms int) error { return d.open(rate, channels, ms, openNative) }
 
-// Reuse the goffi argument vector on the serialized write path. Pointer
+// Reuse the Trogon Native argument vector on the serialized write path. Pointer
 // arguments live in pointer-typed slots until the synchronous call returns.
 type native struct {
 	api                      *bindings
@@ -92,7 +92,7 @@ type native struct {
 }
 
 func addr[T any](v *T) unsafe.Pointer {
-	return unsafe.Pointer(v) // #nosec G103 -- goffi requires the address of each typed argument slot.
+	return unsafe.Pointer(v) // #nosec G103 -- Trogon Native requires the address of each typed argument slot.
 }
 
 // AAudio returns negative status codes on error, nonnegative counts or
@@ -105,7 +105,7 @@ func (s *native) call(fn *function, args ...unsafe.Pointer) error {
 	if fn.cif.ReturnType != types.VoidTypeDescriptor {
 		out = addr(&s.result)
 	}
-	_, err := ffi.CallFunction(&fn.cif, fn.address, out, argv)
+	_, err := nativeabi.Call(&fn.cif, fn.address, out, argv)
 	clear(argv)
 	if err != nil {
 		return fmt.Errorf("%s: %w", fn.name, err)
