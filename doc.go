@@ -6,8 +6,8 @@
 //
 // Platform drivers:
 //   - Windows: WASAPI (Windows Audio Session API)
-//   - Linux amd64 and arm64: PulseAudio or PipeWire via libpulse and goffi
-//   - macOS and iOS: Core Audio Queue Services via goffi
+//   - Linux amd64 and arm64: PulseAudio or PipeWire via libpulse and Trogon Native
+//   - macOS and iOS: Core Audio Queue Services via Trogon Native
 //   - Android arm64: AAudio
 //   - js/wasm: Web Audio
 //   - FreeBSD amd64 and arm64: optional PulseAudio with gogpu_pulse

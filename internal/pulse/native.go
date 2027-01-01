@@ -13,8 +13,8 @@ import (
 	"sync"
 	"unsafe"
 
-	"github.com/trogonengine/goffi/ffi"
-	"github.com/trogonengine/goffi/types"
+	nativeabi "runtime/native"
+	"runtime/native/types"
 )
 
 type function struct {
@@ -50,13 +50,13 @@ func loadPulseLibrary(goos string, load func(string) (unsafe.Pointer, error)) (u
 // Successful loads keep one dlopen reference for the lifetime of the process.
 // Only immutable call interfaces are shared between sessions.
 var pulseBindings = sync.OnceValues(func() (*bindings, error) {
-	h, err := loadPulseLibrary(runtime.GOOS, ffi.LoadLibrary)
+	h, err := loadPulseLibrary(runtime.GOOS, nativeabi.LoadLibrary)
 	if err != nil {
 		return nil, err
 	}
 	b := new(bindings)
 	if err = b.bind(h); err != nil {
-		return nil, errors.Join(err, ffi.FreeLibrary(h))
+		return nil, errors.Join(err, nativeabi.FreeLibrary(h))
 	}
 	return b, nil
 })
@@ -68,9 +68,9 @@ func (b *bindings) bind(h unsafe.Pointer) error {
 			return
 		}
 		fn.name = name
-		fn.addr, err = ffi.GetSymbol(h, name)
+		fn.addr, err = nativeabi.GetSymbol(h, name)
 		if err == nil {
-			err = ffi.PrepareCallInterface(&fn.cif, types.DefaultCall, ret, args)
+			err = nativeabi.Prepare(&fn.cif, types.DefaultCall, ret, args)
 		}
 		if err != nil {
 			err = fmt.Errorf("%s: %w", name, err)
@@ -106,7 +106,7 @@ func (b *bindings) bind(h unsafe.Pointer) error {
 
 // One native per serialized mainloop owner. Reuse the argument vector and
 // scalar storage on the polling and playback paths. Pointer arguments are
-// addresses of pointer slots (not uintptr), keeping Go buffers live in goffi.
+// addresses of pointer slots (not uintptr), keeping Go buffers live in Trogon Native.
 type native struct {
 	*bindings
 	args               [6]unsafe.Pointer
@@ -127,13 +127,13 @@ func loadNative() (*native, error) {
 }
 
 func addr[T any](v *T) unsafe.Pointer {
-	return unsafe.Pointer(v) // #nosec G103 -- goffi needs the address of the typed argument, without pointer arithmetic.
+	return unsafe.Pointer(v) // #nosec G103 -- Trogon Native needs the address of the typed argument, without pointer arithmetic.
 }
 
 func (n *native) call(fn *function, out unsafe.Pointer, args ...unsafe.Pointer) error {
 	a := n.args[:len(args)]
 	copy(a, args)
-	_, err := ffi.CallFunction(&fn.cif, fn.addr, out, a)
+	_, err := nativeabi.Call(&fn.cif, fn.addr, out, a)
 	clear(a)
 	if err != nil {
 		return fmt.Errorf("%s: %w", fn.name, err)

@@ -8,7 +8,7 @@ package audio
 import "github.com/trogonengine/audio/internal/aaudio"
 
 // AAudioDriver provides interleaved float32 playback on Android arm64.
-// This backend uses the goffi preview for API level 29 and later.
+// This backend uses the Trogon Native preview for API level 29 and later.
 // A source must return promptly and must not call lifecycle methods from a read.
 type AAudioDriver struct{ inner aaudio.Driver }
 

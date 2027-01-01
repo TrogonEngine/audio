@@ -13,8 +13,8 @@ import (
 	"sync"
 	"unsafe"
 
-	"github.com/trogonengine/goffi/ffi"
-	"github.com/trogonengine/goffi/types"
+	nativeabi "runtime/native"
+	"runtime/native/types"
 )
 
 // AudioStreamBasicDescription and the public prefix of AudioQueueBuffer.
@@ -46,19 +46,19 @@ type bindings struct {
 }
 
 // Keep the framework loaded and register exactly one callback for all queues.
-// goffi's callback slots are process-lifetime resources. Never capture a stream.
+// Trogon Native's callback slots are process-lifetime resources. Never capture a stream.
 var audioToolbox = sync.OnceValues(func() (*bindings, error) {
-	h, err := ffi.LoadLibrary("/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox")
+	h, err := nativeabi.LoadLibrary("/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox")
 	if err != nil {
 		return nil, err
 	}
 	b := new(bindings)
 	if err = b.bind(h); err != nil {
-		return nil, errors.Join(err, ffi.FreeLibrary(h))
+		return nil, errors.Join(err, nativeabi.FreeLibrary(h))
 	}
 	b.callback, err = registerOutputCallback()
 	if err != nil {
-		return nil, errors.Join(err, ffi.FreeLibrary(h))
+		return nil, errors.Join(err, nativeabi.FreeLibrary(h))
 	}
 	return b, nil
 })
@@ -71,7 +71,7 @@ func registerOutputCallback() (cb uintptr, err error) {
 			err = fmt.Errorf("coreaudio: register output callback: %v", v)
 		}
 	}()
-	return ffi.NewCallback(completed), nil
+	return nativeabi.NewCallback(completed), nil
 }
 
 func (b *bindings) bind(h unsafe.Pointer) error {
@@ -81,9 +81,9 @@ func (b *bindings) bind(h unsafe.Pointer) error {
 			return
 		}
 		f.name = name
-		f.addr, err = ffi.GetSymbol(h, name)
+		f.addr, err = nativeabi.GetSymbol(h, name)
 		if err == nil {
-			err = ffi.PrepareCallInterface(&f.cif, types.DefaultCall, types.SInt32TypeDescriptor, args)
+			err = nativeabi.Prepare(&f.cif, types.DefaultCall, types.SInt32TypeDescriptor, args)
 		}
 		if err != nil {
 			err = fmt.Errorf("%s: %w", name, err)
@@ -112,7 +112,7 @@ type nativeQueue struct {
 	ref      unsafe.Pointer
 	channels int
 	buffers  map[uintptr]nativeBuffer
-	// Reuse the goffi call frame, including pointer slots, on every refill.
+	// Reuse the Trogon Native call frame, including pointer slots, on every refill.
 	args   [7]unsafe.Pointer
 	buffer *bufferHeader
 	null   unsafe.Pointer
@@ -121,13 +121,13 @@ type nativeQueue struct {
 }
 
 func addr[T any](v *T) unsafe.Pointer {
-	return unsafe.Pointer(v) // #nosec G103 -- goffi takes the address of each typed argument slot.
+	return unsafe.Pointer(v) // #nosec G103 -- Trogon Native takes the address of each typed argument slot.
 }
 
 func (q *nativeQueue) call(f *function, args ...unsafe.Pointer) error {
 	a := q.args[:len(args)]
 	copy(a, args)
-	_, err := ffi.CallFunction(&f.cif, f.addr, addr(&q.status), a)
+	_, err := nativeabi.Call(&f.cif, f.addr, addr(&q.status), a)
 	clear(a)
 	if err != nil {
 		return fmt.Errorf("%s: %w", f.name, err)
